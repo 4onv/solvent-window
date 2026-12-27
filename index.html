@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solvent Window · Liquid–liquid extraction</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.4 "Segoe UI",Arial,sans-serif;color:#132f46;--blue:#1858c4;--teal:#007467;--rust:#a34227;--line:#d5e1e9;--muted:#496579}
+body{margin:0;background:#f6f9fc}
+header, .flex, nav, .mode, .legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.flex{justify-content:space-between}
+header{background:#132f46;color:white;padding:16px max(4vw,calc(50vw - 630px))}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:650;letter-spacing:-.6px}
+header a{color:white}
+button,.load,select,input{font:inherit;color:inherit;border:1px solid #b5c9d6;border-radius:6px;background:white;padding:8px 12px;cursor:pointer}
+header button, .load{color:white;background:#244661;border-color:#577085;font-size:14px}
+button:hover,.load:hover{filter:brightness(.93)}
+:focus-visible,.load:focus-within{outline:3px solid #dd8600;outline-offset:2px}
+.load{position:relative;overflow:hidden}
+.load input{position:absolute;inset:0;opacity:0;width:100%}
+main,footer{width:min(92%,1260px);margin:24px auto}
+main{display:grid;grid-template-columns:288px minmax(0,1fr);gap:30px;align-items:start}
+form{background:#eaf1f7;padding:20px;border-radius:12px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3vw,35px);letter-spacing:-1px;line-height:1.15}
+h2{font-size:19px;letter-spacing:-.3px}
+p,small,footer,.legend,summary{color:var(--muted);font-size:14px}
+label{display:block;font-size:14px;font-weight:600}
+form>label,form>section{margin-top:16px}
+form section{padding:16px 0;border-block:1px solid #c5d5df}
+input{min-width:0;width:100%;font:16px Consolas,monospace;cursor:text;margin-top:4px;padding:9px}
+input:invalid{border-color:var(--rust)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.pair label{font-size:13px;font-weight:400}
+#status{margin-top:6px;font-size:13px}
+#msg{color:var(--rust);font-weight:600}
+form button{margin:14px 0 8px;font-size:14px;width:100%}
+.mode{gap:0;background:#dfe9f2;border-radius:8px;padding:3px}
+.mode button{background:transparent;font-size:14px;font-weight:600;border:0}
+.mode [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #132f4620}
+#intro{margin:9px 0 18px;font-size:16px}
+.chart{background:white;border:1px solid var(--line);border-radius:12px;padding:17px}
+.legend{gap:14px;font-size:13px}
+.legend span:before{content:"";display:inline-block;width:18px;height:10px;vertical-align:middle;margin-right:6px;border-radius:2px}
+span.good:before,.bar.good{background:var(--teal)}
+span.bad:before,.bar.bad{background:repeating-linear-gradient(120deg,#fff1ed 0 3px,#cb7758 3px 5px);border:1px solid #cb7758}
+span.test:before{width:3px;height:14px;background:var(--blue)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) 170px;gap:14px;align-items:center;font:14px Consolas,monospace;text-align:right;width:100%;padding:6px 10px;border:none;border-radius:5px;line-height:19px}
+.row[aria-pressed=true]{background:#e6efff;color:#163f84;font-weight:bold;box-shadow:inset 3px 0 var(--blue)}
+.row:first-child{font:13px "Segoe UI",sans-serif;color:var(--muted);margin-top:10px}
+.axis{display:flex;justify-content:space-between;position:relative;gap:2px}
+.track{position:relative;height:16px;background:linear-gradient(#e6edf2,#e6edf2) center/100% 2px no-repeat}
+.bar{position:absolute;height:12px;top:2px;border-radius:3px;min-width:2px}
+.tick{position:absolute;height:100%;width:1px;background:#d6e0e9}
+.probe{position:absolute;height:24px;top:-4px;background:var(--blue);width:2px;box-shadow:0 0 0 1px white}
+.badText{color:var(--rust)}
+#detail{margin-top:12px;padding:14px 17px;background:#eaf1f7;border-radius:8px}
+#detail h2{margin-bottom:6px}
+#detail p{color:#264258}
+#detail b{font-variant-numeric:tabular-nums}
+#note{margin-top:10px;font-size:13px}
+details{margin:16px 0}
+summary{cursor:pointer;font-weight:600}
+.scroll{overflow:auto}
+table{width:100%;font-variant-numeric:tabular-nums;text-align:right;font-size:14px;border-collapse:collapse}
+td,th{padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+#result[hidden]{display:none}
+.actions button{color:var(--blue);font-weight:600}
+footer{border-top:1px solid var(--line);padding:18px 0}
+footer a{color:var(--blue)}
+@media(max-width:980px){main{gap:16px;grid-template-columns:234px minmax(0,1fr)}.row{grid-template-columns:42px minmax(0,1fr) 142px;gap:8px;font-size:13px}form,.chart{padding:12px}}
+@media(max-width:760px){main{display:flex;flex-direction:column}form,article{width:100%}form{display:grid;grid-template-columns:1fr 1fr;gap:10px}form>section,form>div,form>p,form>button{grid-column:1/-1}form>label,form>section,form button{margin:0}form section{padding:8px 0}.row,.row:first-child{grid-template-columns:34px minmax(0,1fr) 115px;font-size:12px;padding:7px 2px;gap:5px}.legend{gap:8px}.axis span:nth-child(even){display:none}header button,.load,.mode button{padding:8px;font-size:13px}nav{gap:6px}.row:first-child{font-size:11px}.chart{padding:10px}.legend{font-size:12px}}
+@media print{header nav,button:not(.row):not([aria-pressed=true]),.actions{display:none}*{print-color-adjust:exact}main{width:100%;grid-template-columns:210px 1fr;gap:10px}.chart,form{padding:8px}.row{grid-template-columns:40px 1fr 150px;font-size:12px;gap:4px}}
+#msg:empty{display:none}
+.axis span{flex:1;min-width:0;text-align:center}
+.axis span:first-child{text-align:left}
+.axis span:last-child{text-align:right}
+.row>span:last-child{overflow-wrap:anywhere}
+@media(max-width:980px){.axis span:nth-child(even){display:none}}
+@media(max-width:420px){.axis span:nth-child(3){display:none}}
+</style>
+<header>
+<div class="brand"><svg width="38" height="37" viewBox="0 0 38 37" fill="none" aria-hidden="true"><path d="M2 11h31l-8-8M36 26H5l8 8" stroke="#62dfca" stroke-width="4"/><path d="M9 18.5h20" stroke="white" stroke-width="3" stroke-dasharray="4 4"/></svg>Solvent Window</div>
+<nav><label class="load">Open case<input type="file" id="file" accept=".json"></label><button id="save">Save case</button><button id="reset">Reset demo</button></nav>
+</header>
+<main>
+<form id="bench">
+<div><h2>Extraction inputs</h2><p id="status">Synthetic demo · steady state</p></div>
+<p id="msg" role="alert"></p>
+<label>Carrier flow · kg/h<input id="carrierKgH" value="1000"></label>
+<label>Test solvent flow · kg/h<input id="solventKgH" value="375"></label>
+<section><strong>Distribution ratios</strong>
+<p>K is the solvent loading divided by the carrier loading. Both use kg solute per kg of solute-free liquid.</p>
+<div class="pair">
+<label>Impurity K low<input id="impurityLow" value="4"></label><label>Impurity K high<input id="impurityHigh" value="6"></label>
+<label>Product K low<input id="productLow" value="0.08"></label><label>Product K high<input id="productHigh" value="0.12"></label>
+</div></section>
+<label>Minimum impurity removal · %<input id="removePct" value="90"></label>
+<label>Minimum product retained · %<input id="retainPct" value="95"></label>
+<button id="tight" type="button">Try a tighter recovery target</button>
+<p>Ideal equilibrium stages with clean solvent and two independent dilute solutes. For model comparisons only.</p>
+</form>
+<article>
+<div class="flex"><h1>Solvent flow by stage count</h1>
+<div class="mode"><button id="counter">Countercurrent</button><button id="cross">Crosscurrent</button></div></div>
+<div id="result">
+<p id="intro" aria-live="polite"></p>
+<section class="chart">
+<div class="flex"><div class="legend"><span class="good">Meets both</span><span class="bad">No overlap</span><span class="test" id="test"></span></div>
+<label><select id="basis" aria-label="Distribution ratio basis"><option value="bounds">Full K ranges</option><option value="midpoint">Midpoint K</option></select></label></div>
+<div id="plot"></div>
+<p id="note">Log scale in kg/h. Stripes mark the gap between conflicting limits. Select a row to inspect the test flow.</p>
+<section id="detail" aria-live="polite"></section>
+</section>
+<details><summary>Compare both layouts at the test flow</summary>
+<div class="scroll"><table><thead><tr><th>Flow</th><th>Stages</th><th>Min kg/h</th><th>Max kg/h</th><th>Removed %</th><th>Retained %</th><th>Test</th></tr></thead><tbody id="data"></tbody></table></div></details>
+<div class="flex actions"><nav><button id="csv">Export CSV</button><button id="json">Full JSON</button></nav><small>Includes both layouts and K settings</small></div>
+</div>
+</article>
+</main>
+<footer>Countercurrent uses the same solvent stream through every stage. Crosscurrent divides the total equally among stages. Estimates assume constant K and immiscible carriers. No plant validation or equipment sizing. <a href="https://github.com/4onv/solvent-window#model">Equations and limitations</a></footer>
+<script src="window.js"></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+let mode='counter', stages=4, result;
+const fields=Object.keys(bounds);
+const read=()=>Object.fromEntries(fields.map(k=>[k,el(k).valueAsNumber]));
+const fmt=v=>v!==0 && (v<0.01 || v>=1e5) ? v.toExponential(2) : String(+v.toPrecision(5));
+const pct=v=>v.toFixed(3)+'%';
+for(const k of fields){
+  const input=el(k);
+  input.type='number'; input.step='any'; input.required=true;
+  [input.min,input.max]=bounds[k];
+}
+const demo=read();
+function refresh(){
+  el('msg').textContent='';
+  try{ result=solve(read()); }
+  catch(e){
+    result=null; el('result').hidden=true; el('save').disabled=true;
+    el('msg').textContent=e.message;
+    return;
+  }
+  el('result').hidden=false; el('save').disabled=false;
+  draw();
+}
+function draw(){
+  for(const name of ['counter','cross']) el(name).setAttribute('aria-pressed',mode===name);
+  if(!result) return;
+  const basis=el('basis').value, s=result.input.solventKgH;
+  const all=result.rows.filter(r=>r.basis===basis), rows=all.filter(r=>r.mode===mode);
+  const first=rows.find(r=>r.passes);
+  el('intro').textContent=(first?'At '+fmt(s)+' kg/h, '+first.stages+(first.stages===1?' stage is':' stages are')+' enough to meet both targets.':'No stage count shown meets both targets at '+fmt(s)+' kg/h.')+
+    (basis==='bounds'?' Using the lowest impurity K and highest product K.':' Using the midpoint of each K range.');
+  el('test').textContent='Test '+fmt(s)+(s===0?' (off scale)':' kg/h');
+  const points=all.flatMap(r=>[r.minKgH,r.maxKgH]);
+  if(s>0)points.push(s);
+  const start=Math.log(Math.min(...points))-.08, width=Math.log(Math.max(...points))+.08-start;
+  const x=v=>100*(Math.log(v)-start)/width;
+  const ticks=[0,25,50,75,100];
+  const label=v=>v>=1e5||v<.01?v.toExponential(1):Number(v.toPrecision(2)).toString();
+  el('plot').innerHTML='<div class="row"><span>Stages</span><div class="axis">'+ticks.map(t=>'<span>'+label(Math.exp(start+width*t/100))+'</span>').join('')+'</div><span>Window · kg/h</span></div>';
+  for(const r of rows){
+    const b=document.createElement('button'), l=x(r.minKgH), h=x(r.maxKgH);
+    b.className='row'; b.setAttribute('aria-pressed',stages===r.stages);
+    b.innerHTML='<span>'+r.stages+'</span><span class="track" aria-hidden="true">'+
+      ticks.map(t=>'<i class="tick" style="left:'+t+'%"></i>').join('')+
+      '<i class="bar '+(r.feasible?'good':'bad')+'" style="left:'+Math.min(l,h)+'%;width:'+Math.abs(l-h)+'%"></i>'+
+      (s>0?'<i class="probe" style="left:'+x(s)+'%"></i>':'')+'</span>'+
+      (r.feasible?'<span>'+fmt(r.minKgH)+' – '+fmt(r.maxKgH)+'</span>':'<span class="badText">No overlap</span>');
+    b.onclick=()=>{stages=r.stages;inspect(rows)};
+    el('plot').append(b);
+  }
+  inspect(rows);
+  el('data').innerHTML=all.map(r=>'<tr>'+[r.mode==='counter'?'Counter':'Cross',r.stages,fmt(r.minKgH),fmt(r.maxKgH),pct(r.removalPct),pct(r.recoveryPct),r.passes?'Pass':'Miss'].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+}
+function inspect(rows){
+  document.querySelectorAll('button.row').forEach((b,i)=>b.setAttribute('aria-pressed',i+1===stages));
+  const r=rows[stages-1];
+  el('detail').innerHTML='<h2>'+stages+(stages===1?' stage':' stages')+' · '+(r.passes?'Test flow meets both targets':!r.feasible?'No common flow':r.solventKgH<r.minKgH?'Too little solvent':'Too much solvent')+'</h2>'+
+    '<p>Removal needs at least <b>'+fmt(r.minKgH)+' kg/h</b>. Retention allows at most <b>'+fmt(r.maxKgH)+' kg/h</b>.</p>'+
+    '<p>At '+fmt(r.solventKgH)+' kg/h, <b>'+pct(r.removalPct)+'</b> of impurity leaves and <b>'+pct(r.recoveryPct)+'</b> of product stays in the raffinate.</p>';
+}
+function apply(input,source){
+  validate(input);
+  for(const k of fields) el(k).value=input[k];
+  el('status').textContent=source;
+  mode='counter'; stages=4; el('basis').value='bounds';
+  refresh();
+}
+el('bench').onsubmit=e=>e.preventDefault();
+el('bench').oninput=()=>{el('status').textContent='Edited case';refresh()};
+el('reset').onclick=()=>apply(demo,'Synthetic demo');
+el('tight').onclick=()=>apply({...demo,retainPct:98,solventKgH:270},'Synthetic · tighter target');
+for(const m of ['counter','cross'])el(m).onclick=()=>{mode=m;draw()};
+el('basis').onchange=draw;
+el('file').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value='';
+  if(!file)return;
+  try{
+    if(file.size>65536) throw Error('File exceeds 64 KiB');
+    apply(JSON.parse(await file.text()),'Imported case');
+  }catch(error){el('msg').textContent='Import failed. Previous inputs kept. '+error.message;}
+};
+function save(name,content,type='application/json'){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+el('save').onclick=()=>save('case.json',JSON.stringify(result.input,null,2));
+el('json').onclick=()=>save('windows.json',JSON.stringify(result,null,2));
+el('csv').onclick=()=>save('windows.csv',csv(result),'text/csv');
+refresh();
+</script>
+</html>

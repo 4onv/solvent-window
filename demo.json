@@ -1,0 +1,10 @@
+{
+  "carrierKgH": 1000,
+  "impurityLow": 4,
+  "impurityHigh": 6,
+  "productLow": 0.08,
+  "productHigh": 0.12,
+  "removePct": 90,
+  "retainPct": 95,
+  "solventKgH": 375
+}
