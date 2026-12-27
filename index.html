@@ -90,6 +90,7 @@ footer a{color:var(--blue)}
 <p id="msg" role="alert"></p>
 <label>Carrier flow · kg/h<input id="carrierKgH" value="1000"></label>
 <label>Test solvent flow · kg/h<input id="solventKgH" value="375"></label>
+<label style="grid-column:1/-1">Available solvent · kg/h<input type="number" min="0.001" max="1e12" step="any" placeholder="No supply limit" id="availableKgH"></label>
 <section><strong>Distribution ratios</strong>
 <p>K is the solvent loading divided by the carrier loading. Both use kg solute per kg of solute-free liquid.</p>
 <div class="pair">
@@ -107,14 +108,14 @@ footer a{color:var(--blue)}
 <div id="result">
 <p id="intro" aria-live="polite"></p>
 <section class="chart">
-<div class="flex"><div class="legend"><span class="good">Meets both</span><span class="bad">No overlap</span><span class="test" id="test"></span></div>
+<div class="flex"><div class="legend"><span class="good">Feasible flow</span><span class="bad">No overlap</span><span class="test" id="test"></span></div>
 <label><select id="basis" aria-label="Distribution ratio basis"><option value="bounds">Full K ranges</option><option value="midpoint">Midpoint K</option></select></label></div>
 <div id="plot"></div>
 <p id="note">Log scale in kg/h. Stripes mark the gap between conflicting limits. Select a row to inspect the test flow.</p>
 <section id="detail" aria-live="polite"></section>
 </section>
 <details><summary>Compare both layouts at the test flow</summary>
-<div class="scroll"><table><thead><tr><th>Flow</th><th>Stages</th><th>Min kg/h</th><th>Max kg/h</th><th>Removed %</th><th>Retained %</th><th>Test</th></tr></thead><tbody id="data"></tbody></table></div></details>
+<div class="scroll"><table><thead><tr><th>Flow</th><th>Stages</th><th>Min kg/h</th><th>Effective max kg/h</th><th>Removed %</th><th>Retained %</th><th>Test</th></tr></thead><tbody id="data"></tbody></table></div></details>
 <div class="flex actions"><nav><button id="csv">Export CSV</button><button id="json">Full JSON</button></nav><small>Includes both layouts and K settings</small></div>
 </div>
 </article>
@@ -126,7 +127,12 @@ footer a{color:var(--blue)}
 const el = id => document.getElementById(id);
 let mode='counter', stages=4, result;
 const fields=Object.keys(bounds);
-const read=()=>Object.fromEntries(fields.map(k=>[k,el(k).valueAsNumber]));
+function read(){
+  const data=Object.fromEntries(fields.map(k=>[k,el(k).valueAsNumber]));
+  const cap=el('availableKgH');
+  if(cap.value!=='' || cap.validity.badInput)data.availableKgH=cap.valueAsNumber;
+  return data;
+}
 const fmt=v=>v!==0 && (v<0.01 || v>=1e5) ? v.toExponential(2) : String(+v.toPrecision(5));
 const pct=v=>v.toFixed(3)+'%';
 for(const k of fields){
@@ -152,9 +158,14 @@ function draw(){
   const basis=el('basis').value, s=result.input.solventKgH;
   const all=result.rows.filter(r=>r.basis===basis), rows=all.filter(r=>r.mode===mode);
   const first=rows.find(r=>r.passes);
-  el('intro').textContent=(first?'At '+fmt(s)+' kg/h, '+first.stages+(first.stages===1?' stage is':' stages are')+' enough to meet both targets.':'No stage count shown meets both targets at '+fmt(s)+' kg/h.')+
+  el('intro').textContent=(first?'At '+fmt(s)+' kg/h, '+first.stages+(first.stages===1?' stage is':' stages are')+' enough to meet both targets.':'No stage count shown passes at '+fmt(s)+' kg/h.')+
     (basis==='bounds'?' Using the lowest impurity K and highest product K.':' Using the midpoint of each K range.');
   el('test').textContent='Test '+fmt(s)+(s===0?' (off scale)':' kg/h');
+  if(result.input.availableKgH!==undefined){
+    const possible=rows.find(r=>r.feasible);
+    el('intro').textContent+=' Supply cap '+fmt(result.input.availableKgH)+' kg/h. '+
+      (possible?'First feasible stage count is '+possible.stages+'.':'No feasible flow in the displayed stages.');
+  }
   const points=all.flatMap(r=>[r.minKgH,r.maxKgH]);
   if(s>0)points.push(s);
   const start=Math.log(Math.min(...points))-.08, width=Math.log(Math.max(...points))+.08-start;
@@ -179,12 +190,17 @@ function draw(){
 function inspect(rows){
   document.querySelectorAll('button.row').forEach((b,i)=>b.setAttribute('aria-pressed',i+1===stages));
   const r=rows[stages-1];
-  el('detail').innerHTML='<h2>'+stages+(stages===1?' stage':' stages')+' · '+(r.passes?'Test flow meets both targets':!r.feasible?'No common flow':r.solventKgH<r.minKgH?'Too little solvent':'Too much solvent')+'</h2>'+
-    '<p>Removal needs at least <b>'+fmt(r.minKgH)+' kg/h</b>. Retention allows at most <b>'+fmt(r.maxKgH)+' kg/h</b>.</p>'+
+  el('detail').innerHTML='<h2>'+stages+(stages===1?' stage':' stages')+' · '+(r.passes?'Test flow meets both targets':!r.feasible?'No common flow':r.supplyLimited && r.solventKgH>r.maxKgH?'Over supply limit':r.solventKgH<r.minKgH?'Too little solvent':'Too much solvent')+'</h2>'+
+    '<p>Removal needs at least <b>'+fmt(r.minKgH)+' kg/h</b>. Retention allows at most <b>'+fmt(r.retentionMaxKgH)+' kg/h</b>.</p>'+
+    (r.availableKgH===null?'':'<p>Available solvent <b>'+fmt(r.availableKgH)+' kg/h</b>. '+
+      (r.shortfallKgH>r.minKgH*1e-12?'Supply is '+fmt(r.shortfallKgH)+' kg/h below the removal minimum. ':
+      r.supplyLimited?'Supply limits the upper flow. ':'Retention limits the upper flow. ')+
+      (r.minKgH>r.retentionMaxKgH*(1+1e-12)?'More solvent alone cannot satisfy both targets.':'')+'</p>')+
     '<p>At '+fmt(r.solventKgH)+' kg/h, <b>'+pct(r.removalPct)+'</b> of impurity leaves and <b>'+pct(r.recoveryPct)+'</b> of product stays in the raffinate.</p>';
 }
 function apply(input,source){
   validate(input);
+  el('availableKgH').value=input.availableKgH??'';
   for(const k of fields) el(k).value=input[k];
   el('status').textContent=source;
   mode='counter'; stages=4; el('basis').value='bounds';

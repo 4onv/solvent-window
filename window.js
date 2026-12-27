@@ -12,8 +12,11 @@ const bounds = {
 function validate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Expected a case object');
   for (const key of Object.keys(input)) {
-    if (!Object.hasOwn(bounds, key)) throw Error('Unknown field: ' + key);
+    if (key !== 'availableKgH' && !Object.hasOwn(bounds, key)) throw Error('Unknown field: ' + key);
   }
+  if (Object.hasOwn(input,'availableKgH') &&
+      (!Number.isFinite(input.availableKgH) || input.availableKgH < 0.001 || input.availableKgH > 1e12))
+    throw Error('Available solvent must be between 0.001 and 1e12 kg/h or blank');
   for (const [key, [lo, hi]] of Object.entries(bounds)) {
     const v = input[key];
     if (!Number.isFinite(v) || v < lo || v > hi) throw Error(key + ' must be between ' + lo + ' and ' + hi);
@@ -59,11 +62,15 @@ function solve(input) {
       for (const basis of ['bounds','midpoint']) {
         const ki = basis === 'bounds' ? il : (il+ih)/2;
         const kp = basis === 'bounds' ? ph : (pl+ph)/2;
-        const minKgH = lower/ki, maxKgH = upper/kp;
+        const minKgH = lower/ki, retentionMaxKgH = upper/kp;
+        const availableKgH = input.availableKgH ?? null;
+        const maxKgH = Math.min(retentionMaxKgH, availableKgH ?? Infinity);
         const removalPct = -100*Math.expm1(-probe(ki));
         const recoveryPct = 100*Math.exp(-probe(kp));
         const feasible = minKgH <= maxKgH*(1+1e-12);
         rows.push({mode, stages, basis, impurityK:ki, productK:kp, minKgH, maxKgH,
+          retentionMaxKgH, availableKgH, supplyLimited:maxKgH<retentionMaxKgH,
+          shortfallKgH:availableKgH===null?null:Math.max(0,minKgH-availableKgH),
           feasible, solventKgH:s, removalPct, recoveryPct,
           passes:feasible && s >= minKgH*(1-1e-12) && s <= maxKgH*(1+1e-12)});
       }

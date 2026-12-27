@@ -119,3 +119,36 @@ test('bad command and malformed case return exit 2 and no report',()=>{
     assert.equal(p.stdout,'');
   }
 });
+
+test('supply cap shifts the first feasible stage without changing chemistry',()=>{
+  const result=rows({...demo,availableKgH:320,solventKgH:310});
+  assert.equal(result.find(r=>r.feasible).stages,5);
+  assert.equal(result.find(r=>r.passes).stages,5);
+  near(result[3].shortfallKgH,18.0987554580936);
+  near(result[3].retentionMaxKgH,rows(demo)[3].maxKgH);
+  assert.equal(result[4].maxKgH,320);
+  assert.ok(result[4].supplyLimited);
+});
+
+test('passing chemistry cannot override supply and excess capacity cannot fix retention',()=>{
+  const r=rows({...demo,availableKgH:350})[3];
+  assert.ok(r.feasible && !r.passes && r.removalPct>=90 && r.recoveryPct>=95);
+  const cap=rows({...demo,availableKgH:375})[3];
+  assert.ok(cap.passes);
+  const excess=rows({...demo,availableKgH:3000})[0];
+  assert.ok(!excess.supplyLimited && !excess.feasible);
+  assert.equal(excess.shortfallKgH,0);
+});
+
+test('crosscurrent uses a total budget, never per-stage supply',()=>{
+  const input={...demo,retainPct:80,solventKgH:800};
+  const row=availableKgH=>solve({...input,availableKgH}).rows.find(r=>r.mode==='cross'&&r.stages===4);
+  assert.ok(!row(400).feasible);
+  assert.ok(row(800).passes);
+  assert.match(csv(solve(input)),/retentionMaxKgH,availableKgH,supplyLimited,shortfallKgH/);
+});
+
+test('missing supply is distinct from invalid limits',()=>{
+  assert.equal(rows(demo)[0].availableKgH,null);
+  for(const availableKgH of [0,-1,null,Infinity,1e13,'5'])assert.throws(()=>solve({...demo,availableKgH}));
+});

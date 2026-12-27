@@ -13,7 +13,9 @@
 3. Return to **Full K ranges**. At **4** stages the interval widens to about 338.10–416.67 kg/h. Switch to **Crosscurrent**. With the same total solvent budget, none of the 12 stage counts offers an overlap.
 4. Try [a stricter synthetic case](tight.json) with 98% retention. Even adding stages up to 12 cannot meet both limits across these ranges.
 
-The chart uses a log axis. A thin bar can represent a single flow. A striped gap means the required minimum exceeds the permitted maximum. Read the numbers in the selected row and use the exported flags for borderline cases. Display values are rounded.
+**Limited solvent supply?** Enter 320 kg/h under **Available solvent** in the synthetic demo. Four countercurrent stages now fall short by about 18.10 kg/h. Five allow about 300.70–320 kg/h. Change the test flow to 310 kg/h to see five stages pass. Clear the availability field to remove the cap.
+
+The chart uses a log axis. A thin bar can represent a single flow. A striped gap means the required minimum exceeds the permitted maximum, including any supply cap. Read the numbers in the selected row and use the exported flags for borderline cases. Display values are rounded.
 
 ## Reproduce or automate
 
@@ -28,6 +30,8 @@ node --test
 **Save case** downloads just the inputs for **Open case** or CLI replay. **Full JSON** contains the inputs and 48 rows. CSV contains those rows only. Both layouts and both K settings are always included. Filter by `mode`, `basis` and `stages`. A row can be `feasible` even if the supplied test flow fails (`passes` is false). If infeasible, `minKgH` and `maxKgH` remain the two conflicting constraints. Exit 0 denotes a computed report, including infeasible cases. Exit 2 denotes an input or usage error.
 
 ### JSON input
+
+An optional `availableKgH` (0.001–10¹² kg/h) caps the **total** fresh solvent across all stages. Omit it for the original uncapped calculation. The solver reports the smaller of `retentionMaxKgH` and the cap as `maxKgH`. The `supplyLimited` flag means supply lowers that maximum. `shortfallKgH` measures how much supply is missing for impurity removal alone. Increasing supply cannot resolve conflicting removal and retention requirements. Unspecified supply and shortfall are null in JSON and blank in CSV. Test performance is calculated at the requested rate even when it exceeds supply, and that row fails.
 
 Use a UTF-8 object up to 64 KiB with the exact numeric keys in [demo.json](demo.json). Use each key once. Standard JSON parsing keeps the last value of a duplicate key.
 
